@@ -26,29 +26,33 @@ def _get_extracted_bill(tool_context: ToolContext) -> dict[str, Any]:
     return extract_json_block(raw)
 
 
-def verify_bill_arithmetic_tool(tool_context: ToolContext) -> dict[str, Any]:
-    """Run deterministic line-item arithmetic, subtotal, tax, and grand total verification on the extracted bill."""
+def run_math_and_anomaly_audit(scope: str, tool_context: ToolContext) -> dict[str, Any]:
+    """Run deterministic line-item arithmetic, duplicate detection, and phantom-fee checks.
+
+    Args:
+        scope: Audit scope, pass "all" to run arithmetic, duplicate, and phantom-fee checks.
+        tool_context: ADK ToolContext used to read extracted_bill from session state.
+
+    Returns:
+        Combined deterministic math and anomaly audit findings.
+    """
     try:
         bill = _get_extracted_bill(tool_context)
-        return verify_line_item_arithmetic(
-            line_items_json=json.dumps(bill.get("line_items", [])),
+        items_json = json.dumps(bill.get("line_items", []))
+        arithmetic = verify_line_item_arithmetic(
+            line_items_json=items_json,
             stated_subtotal=float(bill.get("subtotal", 0.0) or 0.0),
             stated_tax=float(bill.get("tax_amount", 0.0) or 0.0),
             stated_grand_total=float(bill.get("grand_total", 0.0) or 0.0),
         )
+        anomalies = detect_duplicate_and_phantom_charges(line_items_json=items_json)
+        return {
+            "scope": scope or "all",
+            "arithmetic": arithmetic,
+            "anomalies": anomalies,
+        }
     except Exception as exc:
-        return {"has_errors": False, "error": str(exc), "line_item_errors": []}
-
-
-def detect_duplicates_and_phantoms_tool(tool_context: ToolContext) -> dict[str, Any]:
-    """Detect duplicate line items and phantom/unbundled fees on the extracted bill."""
-    try:
-        bill = _get_extracted_bill(tool_context)
-        return detect_duplicate_and_phantom_charges(
-            line_items_json=json.dumps(bill.get("line_items", [])),
-        )
-    except Exception as exc:
-        return {"has_flags": False, "error": str(exc), "duplicate_charges": [], "phantom_charges": []}
+        return {"has_errors": False, "error": str(exc)}
 
 
 math_auditor_agent = LlmAgent(
@@ -59,10 +63,8 @@ math_auditor_agent = LlmAgent(
         "You are BillHawk's Math & Anomaly Auditor.\n"
         "CRITICAL RULES:\n"
         "1. NEVER do mental arithmetic.\n"
-        "2. Immediately call BOTH tools (they take no arguments and read the bill from session state):\n"
-        "   - `verify_bill_arithmetic_tool`\n"
-        "   - `detect_duplicates_and_phantoms_tool`\n"
-        "3. After receiving both tool outputs, return ONLY a compact valid JSON object summarizing:\n"
+        "2. Immediately call `run_math_and_anomaly_audit` with `scope=\"all\"`.\n"
+        "3. After receiving the tool output, return ONLY a compact valid JSON object summarizing:\n"
         "   - arithmetic_errors: exact line_item_errors plus subtotal/grand_total differences\n"
         "   - duplicate_charges: exact duplicate clusters found\n"
         "   - phantom_charges: exact phantom/unbundled fees found\n"
@@ -71,6 +73,6 @@ math_auditor_agent = LlmAgent(
         "   - total_phantom_overcharge: number\n"
         "No markdown fences, no extra prose."
     ),
-    tools=[verify_bill_arithmetic_tool, detect_duplicates_and_phantoms_tool],
+    tools=[run_math_and_anomaly_audit],
     output_key="math_audit_report",
 )

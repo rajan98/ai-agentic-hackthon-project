@@ -23,12 +23,21 @@ def _get_extracted_bill(tool_context: ToolContext) -> dict[str, Any]:
     return extract_json_block(raw)
 
 
-def lookup_bill_benchmarks_tool(tool_context: ToolContext) -> dict[str, Any]:
-    """Compare all line items in the extracted bill against curated Indian CGHS/NABL/SERC benchmark rates."""
+def lookup_bill_benchmarks_tool(bill_type: str, tool_context: ToolContext) -> dict[str, Any]:
+    """Compare all line items in the extracted bill against curated Indian CGHS/NABL/SERC benchmark rates.
+
+    Args:
+        bill_type: Category of bill ("medical", "lab", or "utility").
+        tool_context: ADK ToolContext used to read extracted_bill from session state.
+
+    Returns:
+        Matched benchmark items (with overcharge_pct and excess_amount) and unmatched items.
+    """
     try:
         bill = _get_extracted_bill(tool_context)
+        resolved_type = (bill_type or str(bill.get("bill_type", "medical"))).strip()
         return lookup_benchmark_rates(
-            bill_type=str(bill.get("bill_type", "medical")),
+            bill_type=resolved_type,
             item_descriptions_json=json.dumps(bill.get("line_items", [])),
         )
     except Exception as exc:
@@ -42,9 +51,9 @@ benchmark_agent = LlmAgent(
     instruction=(
         "You are BillHawk's Benchmark Rate Scout.\n"
         "INSTRUCTIONS:\n"
-        "1. Immediately call `lookup_bill_benchmarks_tool` (takes no arguments; reads the extracted bill from session state).\n"
-        "2. If there are high-value unmatched items (not obvious phantom fees), you may call `search_public_rate_card(item_name, bill_type)` "
-        "at most 1 time to check public Indian reference rates.\n"
+        "1. Immediately call `lookup_bill_benchmarks_tool` with `bill_type` (one of \"medical\", \"lab\", \"utility\").\n"
+        "2. Only if there are high-value unmatched items that are NOT obvious phantom fees, you may call `search_public_rate_card(item_name, bill_type)` "
+        "at most 1 time.\n"
         "3. After tool calls finish, return ONLY a compact valid JSON object containing:\n"
         "   - matched_items: list of matched benchmarks with id, benchmark_min, benchmark_max, unit, source_reference, is_overcharged, overcharge_pct, excess_amount, rule_note\n"
         "   - unmatched_items: remaining unmatched items\n"

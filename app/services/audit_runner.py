@@ -7,6 +7,9 @@ import json
 import os
 import re
 import uuid
+
+# Prevent LiteLLM from fetching remote model cost map on every cold start
+os.environ.setdefault("LITELLM_LOCAL_MODEL_COST_MAP", "True")
 from collections.abc import AsyncGenerator
 from typing import Any
 
@@ -32,6 +35,7 @@ TOOL_LABELS: dict[str, str] = {
     "validate_extracted_bill_schema": "Validating extracted bill JSON schema",
     "verify_line_item_arithmetic": "Running deterministic arithmetic verification",
     "verify_bill_arithmetic_tool": "Running deterministic arithmetic verification",
+    "run_math_and_anomaly_audit": "Running math, duplicate & phantom-fee audit",
     "detect_duplicate_and_phantom_charges": "Scanning for duplicate & phantom fees",
     "detect_duplicates_and_phantoms_tool": "Scanning for duplicate & phantom fees",
     "lookup_benchmark_rates": "Checking CGHS, NABL & utility benchmark rates",
@@ -74,7 +78,13 @@ def extract_json_block(text: Any) -> dict[str, Any]:
 
 def _is_rate_limit_error(exc: Exception) -> bool:
     msg = str(exc).lower()
-    return "429" in msg or "rate_limit" in msg or "rate limit" in msg or "tokens per minute" in msg
+    return (
+        "429" in msg
+        or "rate_limit" in msg
+        or "rate limit" in msg
+        or "tokens per minute" in msg
+        or "failed to parse tool call arguments" in msg
+    )
 
 
 def _preview(obj: Any, max_len: int = 180) -> str:

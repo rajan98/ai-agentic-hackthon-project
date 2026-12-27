@@ -2,6 +2,11 @@
 
 from __future__ import annotations
 
+import os
+
+# Prevent LiteLLM from hanging ~21s fetching model cost map from GitHub on startup
+os.environ.setdefault("LITELLM_LOCAL_MODEL_COST_MAP", "True")
+
 from collections.abc import AsyncGenerator
 from pathlib import Path
 
