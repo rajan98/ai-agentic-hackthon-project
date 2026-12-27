@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BillHawk — Autonomous Medical & Utility Bill Overcharge Detective</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          },
+          colors: {
+            brand: {
+              50: '#eef2ff',
+              100: '#e0e7ff',
+              500: '#6366f1',
+              600: '#4f46e5',
+              700: '#4338ca',
+              900: '#312e81',
+            },
+          },
+        },
+      },
+    };
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+  <link rel="stylesheet" href="/css/custom.css" />
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col antialiased selection:bg-brand-100 selection:text-brand-900">
+
+  <!-- Header Bar -->
+  <header class="sticky top-0 z-30 bg-white/90 backdrop-blur border-b border-slate-200/80">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-brand-600 to-indigo-800 flex items-center justify-center shadow-sm shadow-brand-600/20 shrink-0">
+          <i data-lucide="shield-check" class="w-5 h-5 text-white"></i>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="font-extrabold text-lg tracking-tight text-slate-900">BillHawk</span>
+            <span class="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-brand-50 text-brand-700 border border-brand-100">
+              <i data-lucide="sparkles" class="w-3 h-3"></i>
+              Google ADK + Groq
+            </span>
+          </div>
+          <p class="text-xs text-slate-500 truncate">Autonomous Medical &amp; Utility Bill Overcharge Detective</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <span id="healthBadge" class="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-600">
+          <span class="w-2 h-2 rounded-full bg-slate-400"></span>
+          Checking API...
+        </span>
+        <button id="openArchModalBtn" type="button"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 hover:border-slate-300 transition shadow-sm">
+          <i data-lucide="network" class="w-3.5 h-3.5 text-brand-600"></i>
+          <span>How Agents Work</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-8">
+
+    <!-- Error Banner -->
+    <div id="errorBanner" class="hidden rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 flex items-start gap-3 text-rose-800 shadow-sm">
+      <i data-lucide="alert-circle" class="w-5 h-5 text-rose-600 shrink-0 mt-0.5"></i>
+      <div class="flex-1 text-sm">
+        <p class="font-semibold" id="errorTitle">Something went wrong</p>
+        <p class="text-rose-700 mt-0.5" id="errorMessage"></p>
+      </div>
+      <button id="dismissErrorBtn" type="button" class="text-rose-500 hover:text-rose-700 p-1">
+        <i data-lucide="x" class="w-4 h-4"></i>
+      </button>
+    </div>
+
+    <!-- Top Grid: Input Command Center + Live Agent Pipeline -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+      <!-- Left: Input Command Center (5 cols on desktop) -->
+      <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+        <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+          <div>
+            <h1 class="text-base font-bold text-slate-900">Audit a Bill</h1>
+            <p class="text-xs text-slate-500">Try a 1-click demo bill or upload your own invoice</p>
+          </div>
+          <button id="resetBtn" type="button" class="hidden text-xs font-semibold text-brand-600 hover:text-brand-700 inline-flex items-center gap-1">
+            <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+            Reset
+          </button>
+        </div>
+
+        <div class="p-5 space-y-5">
+          <!-- One-Click Sample Bills -->
+          <div>
+            <div class="flex items-center justify-between mb-2.5">
+              <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Quick Demo Bills</span>
+              <span class="text-[11px] text-slate-400">Click to select</span>
+            </div>
+            <div id="samplesGrid" class="space-y-2.5">
+              <!-- Populated dynamically from /api/samples -->
+              <div class="h-16 rounded-xl bg-slate-100 animate-pulse"></div>
+              <div class="h-16 rounded-xl bg-slate-100 animate-pulse"></div>
+              <div class="h-16 rounded-xl bg-slate-100 animate-pulse"></div>
+            </div>
+          </div>
+
+          <div class="relative flex items-center">
+            <div class="flex-grow border-t border-slate-200"></div>
+            <span class="shrink mx-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400">or upload / paste</span>
+            <div class="flex-grow border-t border-slate-200"></div>
+          </div>
+
+          <!-- Input Mode Tabs -->
+          <div>
+            <div class="grid grid-cols-2 p-1 rounded-xl bg-slate-100 mb-3">
+              <button id="tabUpload" type="button"
+                class="py-1.5 px-3 rounded-lg text-xs font-semibold transition bg-white text-slate-900 shadow-sm flex items-center justify-center gap-1.5">
+                <i data-lucide="upload-cloud" class="w-3.5 h-3.5"></i>
+                Upload File
+              </button>
+              <button id="tabPaste" type="button"
+                class="py-1.5 px-3 rounded-lg text-xs font-semibold transition text-slate-600 hover:text-slate-900 flex items-center justify-center gap-1.5">
+                <i data-lucide="file-text" class="w-3.5 h-3.5"></i>
+                Paste Text
+              </button>
+            </div>
+
+            <!-- Upload Panel -->
+            <div id="uploadPanel">
+              <label id="dropZone" for="fileInput"
+                class="group flex flex-col items-center justify-center w-full h-36 border-2 border-dashed border-slate-300 rounded-xl cursor-pointer bg-slate-50/70 hover:bg-brand-50/40 hover:border-brand-400 transition px-4 text-center">
+                <div class="w-10 h-10 rounded-full bg-white border border-slate-200 flex items-center justify-center mb-2 shadow-sm group-hover:scale-105 transition">
+                  <i data-lucide="file-up" class="w-5 h-5 text-brand-600"></i>
+                </div>
+                <p class="text-xs font-semibold text-slate-700">
+                  Drop PDF, PNG, JPG, or WEBP here
+                </p>
+                <p class="text-[11px] text-slate-400 mt-0.5">Maximum file size: 4 MB</p>
+                <input id="fileInput" type="file" accept=".pdf,.png,.jpg,.jpeg,.webp,.txt" class="hidden" />
+              </label>
+              <div id="selectedFileChip" class="hidden mt-2.5 flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-brand-50 border border-brand-100 text-xs">
+                <div class="flex items-center gap-2 min-w-0">
+                  <i data-lucide="paperclip" class="w-3.5 h-3.5 text-brand-600 shrink-0"></i>
+                  <span id="selectedFileName" class="font-medium text-brand-900 truncate"></span>
+                  <span id="selectedFileSize" class="text-brand-600 shrink-0"></span>
+                </div>
+                <button id="clearFileBtn" type="button" class="text-brand-600 hover:text-brand-900 p-0.5">
+                  <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                </button>
+              </div>
+            </div>
+
+            <!-- Paste Panel -->
+            <div id="pastePanel" class="hidden">
+              <textarea id="rawTextInput" rows="5"
+                placeholder="Paste your hospital bill, lab invoice, or electricity bill text here..."
+                class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-xs font-mono text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500 resize-y"></textarea>
+            </div>
+          </div>
+
+          <!-- Primary CTA -->
+          <button id="runAuditBtn" type="button"
+            class="w-full py-3 px-4 rounded-xl bg-brand-600 hover:bg-brand-700 active:scale-[0.99] text-white font-semibold text-sm shadow-sm shadow-brand-600/25 flex items-center justify-center gap-2 transition disabled:opacity-60 disabled:cursor-not-allowed">
+            <i data-lucide="scan-search" class="w-4 h-4"></i>
+            <span id="runAuditBtnText">Run BillHawk Audit</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Right: Live Multi-Agent Execution Timeline (7 cols on desktop) -->
+      <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden flex flex-col">
+        <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">Live Multi-Agent Pipeline</h2>
+            <p class="text-xs text-slate-500">Real-time SSE trace from Google ADK <code class="text-[11px] bg-slate-100 px-1 rounded">SequentialAgent</code> + <code class="text-[11px] bg-slate-100 px-1 rounded">ParallelAgent</code></p>
+          </div>
+          <span id="pipelineStatusBadge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-600">
+            <span class="w-2 h-2 rounded-full bg-slate-400"></span>
+            Idle
+          </span>
+        </div>
+
+        <div class="p-5 space-y-4">
+          <!-- Stage 0 + Stage 1 -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div id="node-document_ocr" class="agent-node rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 transition">
+              <div class="flex items-start justify-between gap-2">
+                <div class="flex items-center gap-2">
+                  <div class="node-icon w-8 h-8 rounded-lg bg-white border border-slate-200 flex items-center justify-center text-slate-500 shrink-0">
+                    <i data-lucide="file-scan" class="w-4 h-4"></i>
+                  </div>
+                  <div>
+                    <p class="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Pre-Step</p>
+                    <p class="text-xs font-bold text-slate-800">Document &amp; OCR</p>
+                  </div>
+                </div>
+                <span class="node-badge text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-200/70 text-slate-600">Waiting</span>
+              </div>
+              <p class="node-detail text-[11px] text-slate-500 mt-2 truncate">PDF extraction or Groq Vision OCR</p>
+            </div>
+
+            <div id="node-extractor_agent" class="agent-node rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 transition">
+              <div class="flex items-start justify-between gap-2">
+                <div class="flex items-center gap-2">
+                  <div class="node-icon w-8 h-8 rounded-lg bg-white border border-slate-200 flex items-center justify-center text-slate-500 shrink-0">
+                    <i data-lucide="list-tree" class="w-4 h-4"></i>
+                  </div>
+                  <div>
+                    <p class="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Stage 1</p>
+                    <p class="text-xs font-bold text-slate-800">Clause Extractor</p>
+                  </div>
+                </div>
+                <span class="node-badge text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-200/70 text-slate-600">Waiting</span>
+              </div>
+              <p class="node-detail text-[11px] text-slate-500 mt-2 truncate">Normalizes line items &amp; validates schema</p>
+            </div>
+          </div>
+
+          <!-- Stage 2: ParallelAgent Box -->
+          <div class="rounded-xl border border-dashed border-brand-200 bg-brand-50/30 p-3 space-y-2.5">
+            <div class="flex items-center justify-between px-1">
+              <span class="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-brand-700">
+                <i data-lucide="git-fork" class="w-3.5 h-3.5"></i>
+                Stage 2 · ADK ParallelAgent (Concurrent Audit)
+              </span>
+              <span class="text-[10px] font-medium text-brand-600 bg-brand-100/70 px-2 py-0.5 rounded-full">2 Branches</span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div id="node-math_auditor_agent" class="agent-node rounded-xl border border-slate-200 bg-white p-3.5 transition">
+                <div class="flex items-start justify-between gap-2">
+                  <div class="flex items-center gap-2">
+                    <div class="node-icon w-8 h-8 rounded-lg bg-slate-50 border border-slate-200 flex items-center justify-center text-slate-500 shrink-0">
+                      <i data-lucide="calculator" class="w-4 h-4"></i>
+                    </div>
+                    <div>
+                      <p class="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Branch 2A</p>
+                      <p class="text-xs font-bold text-slate-800">Math &amp; Duplicate Auditor</p>
+                    </div>
+                  </div>
+                  <span class="node-badge text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-200/70 text-slate-600">Waiting</span>
+                </div>
+                <p class="node-detail text-[11px] text-slate-500 mt-2 truncate">Deterministic Python math &amp; junk-fee scan</p>
+              </div>
+
+              <div id="node-benchmark_agent" class="agent-node rounded-xl border border-slate-200 bg-white p-3.5 transition">
+                <div class="flex items-start justify-between gap-2">
+                  <div class="flex items-center gap-2">
+                    <div class="node-icon w-8 h-8 rounded-lg bg-slate-50 border border-slate-200 flex items-center justify-center text-slate-500 shrink-0">
+                      <i data-lucide="scale" class="w-4 h-4"></i>
+                    </div>
+                    <div>
+                      <p class="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Branch 2B</p>
+                      <p class="text-xs font-bold text-slate-800">Benchmark Rate Scout</p>
+                    </div>
+                  </div>
+                  <span class="node-badge text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-200/70 text-slate-600">Waiting</span>
+                </div>
+                <p class="node-detail text-[11px] text-slate-500 mt-2 truncate">CGHS / NABL / SERC rate cards + web search</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Stage 3 -->
+          <div id="node-strategist_agent" class="agent-node rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 transition">
+            <div class="flex items-start justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <div class="node-icon w-8 h-8 rounded-lg bg-white border border-slate-200 flex items-center justify-center text-slate-500 shrink-0">
+                  <i data-lucide="file-signature" class="w-4 h-4"></i>
+                </div>
+                <div>
+                  <p class="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Stage 3</p>
+                  <p class="text-xs font-bold text-slate-800">Audit Strategist &amp; Dispute Letter Writer</p>
+                </div>
+              </div>
+              <span class="node-badge text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-200/70 text-slate-600">Waiting</span>
+            </div>
+            <p class="node-detail text-[11px] text-slate-500 mt-2 truncate">Synthesizes Fairness Score, savings ledger &amp; formal dispute email</p>
+          </div>
+
+          <!-- Live Tool Call Feed -->
+          <div class="border border-slate-200 rounded-xl overflow-hidden">
+            <div class="px-3.5 py-2 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+              <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-600 flex items-center gap-1.5">
+                <i data-lucide="terminal" class="w-3.5 h-3.5 text-brand-600"></i>
+                Live Tool Trace
+              </span>
+              <span id="eventCountBadge" class="text-[10px] font-mono text-slate-500">0 events</span>
+            </div>
+            <div id="eventFeed" class="max-h-48 overflow-y-auto p-3 space-y-2 text-xs font-mono bg-slate-950 text-slate-200">
+              <p class="text-slate-500 italic">Select a sample bill or upload a file to watch live ADK tool calls stream here...</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Audit Results Dashboard (revealed on final_result) -->
+    <section id="resultsSection" class="hidden space-y-6">
+
+      <!-- Vendor Header & Executive Verdict -->
+      <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 sm:p-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100">
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <span id="resultBillTypePill" class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold uppercase tracking-wider bg-brand-50 text-brand-700"></span>
+              <span id="resultRiskPill" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider"></span>
+            </div>
+            <h2 id="resultVendorName" class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-1.5"></h2>
+            <p id="resultBillMeta" class="text-xs text-slate-500 mt-0.5"></p>
+          </div>
+          <button id="auditAnotherBtn" type="button"
+            class="self-start sm:self-center inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 transition shadow-sm">
+            <i data-lucide="plus-circle" class="w-4 h-4 text-brand-600"></i>
+            Audit Another Bill
+          </button>
+        </div>
+
+        <!-- 4 KPI Cards -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-5">
+          <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
+            <p class="text-xs font-semibold text-slate-500">Total Billed</p>
+            <p id="kpiTotalBilled" class="text-2xl font-extrabold text-slate-900 mt-1 tabular-nums">₹0</p>
+            <p class="text-[11px] text-slate-400 mt-1">Original invoice grand total</p>
+          </div>
+
+          <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
+            <p class="text-xs font-semibold text-slate-500">Estimated Fair Total</p>
+            <p id="kpiFairTotal" class="text-2xl font-extrabold text-slate-900 mt-1 tabular-nums">₹0</p>
+            <p class="text-[11px] text-slate-400 mt-1">After removing errors &amp; markups</p>
+          </div>
+
+          <div class="rounded-xl border border-emerald-200 bg-gradient-to-br from-emerald-50 to-teal-50/60 p-4">
+            <p class="text-xs font-semibold text-emerald-700">Potential Overcharge Savings</p>
+            <p id="kpiSavings" class="text-2xl font-extrabold text-emerald-700 mt-1 tabular-nums">₹0</p>
+            <p id="kpiSavingsPct" class="text-[11px] font-medium text-emerald-600 mt-1">0% of total bill</p>
+          </div>
+
+          <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-4 flex items-center justify-between gap-3">
+            <div>
+              <p class="text-xs font-semibold text-slate-500">Fairness Score</p>
+              <p id="kpiFairnessLabel" class="text-xs font-semibold text-slate-700 mt-1">—</p>
+              <p class="text-[11px] text-slate-400 mt-0.5">0–100 benchmark index</p>
+            </div>
+            <div class="relative w-16 h-16 shrink-0">
+              <svg class="w-16 h-16 -rotate-90" viewBox="0 0 64 64">
+                <circle cx="32" cy="32" r="26" stroke="#e2e8f0" stroke-width="6" fill="none"></circle>
+                <circle id="fairnessGaugeCircle" cx="32" cy="32" r="26" stroke="#4f46e5" stroke-width="6" fill="none"
+                  stroke-linecap="round" stroke-dasharray="163.36" stroke-dashoffset="163.36" class="gauge-circle"></circle>
+              </svg>
+              <span id="kpiFairnessScore" class="absolute inset-0 flex items-center justify-center text-base font-extrabold text-slate-900 tabular-nums">0</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Executive Verdict -->
+        <div class="mt-5 rounded-xl bg-brand-50/70 border border-brand-100 p-4 flex items-start gap-3">
+          <i data-lucide="lightbulb" class="w-5 h-5 text-brand-600 shrink-0 mt-0.5"></i>
+          <div>
+            <p class="text-xs font-bold uppercase tracking-wider text-brand-700">Executive Verdict</p>
+            <p id="resultVerdict" class="text-sm text-slate-800 mt-0.5 leading-relaxed"></p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Ledger Table -->
+      <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+        <div class="px-5 py-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h3 class="text-base font-bold text-slate-900">Itemized Audit Ledger</h3>
+            <p class="text-xs text-slate-500">Click any row to inspect the evidence source and reason</p>
+          </div>
+          <div id="ledgerFilters" class="flex items-center gap-1.5 flex-wrap">
+            <button data-filter="ALL" class="filter-pill active px-3 py-1 rounded-full text-xs font-semibold transition">All</button>
+            <button data-filter="OVERCHARGED" class="filter-pill px-3 py-1 rounded-full text-xs font-semibold transition">Overcharged</button>
+            <button data-filter="WARNING" class="filter-pill px-3 py-1 rounded-full text-xs font-semibold transition">Warnings</button>
+            <button data-filter="FAIR" class="filter-pill px-3 py-1 rounded-full text-xs font-semibold transition">Fair</button>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-50/80 border-b border-slate-200 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                <th class="px-5 py-3">Line Item</th>
+                <th class="px-4 py-3 text-right">Qty × Unit</th>
+                <th class="px-4 py-3 text-right">Billed</th>
+                <th class="px-4 py-3 text-right">Fair Est.</th>
+                <th class="px-4 py-3 text-right">Diff</th>
+                <th class="px-5 py-3 text-center">Status</th>
+              </tr>
+            </thead>
+            <tbody id="ledgerBody" class="divide-y divide-slate-100 text-sm"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Ready-to-Send Dispute Letter -->
+      <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+        <div class="px-5 py-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h3 class="text-base font-bold text-slate-900">Ready-to-Send Dispute &amp; Refund Letter</h3>
+            <p class="text-xs text-slate-500">Formal grievance email citing exact discrepancies and Indian benchmark references</p>
+          </div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <button id="copyLetterBtn" type="button"
+              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-brand-600 hover:bg-brand-700 text-white transition shadow-sm">
+              <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+              <span>Copy Letter</span>
+            </button>
+            <button id="downloadLetterBtn" type="button"
+              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 transition shadow-sm">
+              <i data-lucide="download" class="w-3.5 h-3.5"></i>
+              <span>Download .txt</span>
+            </button>
+            <a id="mailtoLetterBtn" href="#"
+              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 transition shadow-sm">
+              <i data-lucide="mail" class="w-3.5 h-3.5"></i>
+              <span>Open Email</span>
+            </a>
+          </div>
+        </div>
+        <div class="p-5">
+          <pre id="disputeLetterText" class="whitespace-pre-wrap font-sans text-sm text-slate-700 leading-relaxed bg-slate-50 border border-slate-200 rounded-xl p-4 max-h-96 overflow-y-auto"></pre>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Architecture Modal -->
+  <div id="archModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-2xl w-full overflow-hidden">
+      <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <i data-lucide="network" class="w-5 h-5 text-brand-600"></i>
+          <h3 class="font-bold text-slate-900">How BillHawk's Multi-Agent Pipeline Works</h3>
+        </div>
+        <button id="closeArchModalBtn" type="button" class="text-slate-400 hover:text-slate-700 p-1">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="p-6 space-y-4 text-sm text-slate-600">
+        <p>BillHawk orchestrates <strong>4 specialized AI agents</strong> using <strong>Google ADK</strong> (<code class="text-xs bg-slate-100 px-1.5 py-0.5 rounded">SequentialAgent</code> + <code class="text-xs bg-slate-100 px-1.5 py-0.5 rounded">ParallelAgent</code>) powered by <strong>Groq</strong> inference:</p>
+        <div class="space-y-2.5 text-xs">
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+            <strong class="text-slate-900">Pre-Step · Document &amp; OCR:</strong> Digital PDFs are parsed in memory with <code class="bg-white px-1 rounded">pypdf</code>. Images use Groq Vision OCR (<code class="bg-white px-1 rounded">qwen/qwen3.8-27b</code>). No files are ever saved to disk.
+          </div>
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+            <strong class="text-slate-900">Stage 1 · Clause &amp; Line-Item Extractor:</strong> Converts raw text into validated <code class="bg-white px-1 rounded">ExtractedBill</code> JSON while preserving printed amounts and duplicates.
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div class="p-3 rounded-xl bg-brand-50 border border-brand-100">
+              <strong class="text-brand-900">Stage 2A · Math &amp; Duplicate Auditor:</strong> Runs deterministic Python tools (zero LLM math hallucinations) to catch arithmetic errors, duplicates, and phantom fees.
+            </div>
+            <div class="p-3 rounded-xl bg-brand-50 border border-brand-100">
+              <strong class="text-brand-900">Stage 2B · Benchmark Rate Scout:</strong> Checks 41 curated Indian CGHS/NABL/SERC benchmarks and optionally falls back to live DuckDuckGo rate-card lookups.
+            </div>
+          </div>
+          <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200">
+            <strong class="text-emerald-900">Stage 3 · Audit Strategist:</strong> Tool-free synthesizer enforcing strict <code class="bg-white px-1 rounded">FinalAuditReport</code> schema output: savings KPIs, Fairness Score (0–100), and a formal dispute letter.
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <footer class="border-t border-slate-200 bg-white mt-8">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+      <span>BillHawk · Autonomous Multi-Agent Bill Auditor</span>
+      <span>Built with Google ADK, Groq, FastAPI &amp; Tailwind CSS</span>
+    </div>
+  </footer>
+
+  <script type="module" src="/js/app.js"></script>
+</body>
+</html>
