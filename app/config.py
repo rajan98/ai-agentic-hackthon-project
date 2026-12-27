@@ -20,8 +20,8 @@ class Settings(BaseSettings):
 
     APP_NAME: str = "BillHawk"
     GROQ_API_KEY: str = ""
-    GROQ_PRIMARY_MODEL: str = "groq/llama-3.3-70b-versatile"
-    GROQ_FALLBACK_MODEL: str = "groq/llama-3.1-8b-instant"
+    GROQ_PRIMARY_MODEL: str = "groq/openai/gpt-oss-120b"
+    GROQ_FALLBACK_MODEL: str = "groq/openai/gpt-oss-20b"
     GROQ_VISION_MODEL: str = "qwen/qwen3.8-27b"
     MAX_UPLOAD_MB: int = 4
 
