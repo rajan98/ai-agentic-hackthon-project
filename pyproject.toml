@@ -1,0 +1,33 @@
+[project]
+name = "billhawk"
+version = "0.1.0"
+description = "Autonomous multi-agent medical and utility bill overcharge detective powered by Google ADK and Groq."
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "google-adk",
+    "litellm",
+    "groq",
+    "fastapi",
+    "uvicorn[standard]",
+    "pydantic>=2.7",
+    "pydantic-settings",
+    "python-dotenv",
+    "python-multipart",
+    "pypdf",
+    "pillow",
+    "ddgs",
+    "httpx",
+]
+
+[dependency-groups]
+dev = [
+    "pytest",
+]
+
+[tool.vercel]
+entrypoint = "app.main:app"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

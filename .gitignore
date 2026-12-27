@@ -1,0 +1,27 @@
+# Local planning & agent docs (keep out of hackathon GitHub repo)
+AGENT.md
+SPEC.md
+specs/
+
+# Environment & secrets
+.env
+.env.*
+!.env.example
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Vercel / OS / IDE
+.vercel/
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

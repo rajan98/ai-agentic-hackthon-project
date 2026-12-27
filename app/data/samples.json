@@ -1,0 +1,29 @@
+[
+  {
+    "id": "hospital_discharge",
+    "title": "Apex Care Multi-Specialty Hospital",
+    "bill_type": "medical",
+    "subtitle": "2-Day Inpatient Discharge Bill",
+    "total_display": "₹48,750",
+    "tags": ["Duplicate Test", "Math Error", "Overpriced Consumables", "Phantom Fee"],
+    "raw_text": "APEX CARE MULTI-SPECIALTY HOSPITAL\nInpatient Final Discharge Bill\nBill No: ACH-2026-4419 | Date: 2026-12-20 | Currency: INR\nPatient: Arjun Mehta | Stay: 2 Days (Semi-Private Ward)\n----------------------------------------------------------------------\nItem | Description | Qty | Unit Price (INR) | Amount (INR)\n----------------------------------------------------------------------\n1 | Semi-Private Room Charges | 2 | 4500 | 9000\n2 | Specialist Doctor Consultation | 2 | 1000 | 2000\n3 | Nursing Charges | 2 | 1200 | 2400\n4 | Complete Blood Count (CBC) Test | 1 | 950 | 950\n5 | Complete Blood Count (CBC) Test | 1 | 950 | 950\n6 | IV Cannula & Infusion Set | 4 | 450 | 2250\n7 | PPE & Disposable Consumables Kit | 1 | 6800 | 6800\n8 | MRI Brain Plain | 1 | 11500 | 11500\n9 | Liver Function Test (LFT) | 1 | 800 | 800\n10 | Kidney Function Test (KFT) | 1 | 800 | 800\n11 | Chest X-Ray PA View | 1 | 500 | 500\n12 | Pharmacy Medicines (MRP) | 1 | 4200 | 4200\n13 | ECG (12-Lead) | 1 | 350 | 350\n14 | Ultrasound Whole Abdomen | 1 | 1400 | 1400\n15 | Disposable Syringes & Bandages Pack | 1 | 350 | 350\n16 | Surgical Care & Bedside Dressing | 2 | 1000 | 2000\n17 | Administrative File Handling Charge | 1 | 2500 | 2500\n----------------------------------------------------------------------\nSubtotal: 48750\nGST / Tax: 0 (Healthcare services exempt)\nGrand Total: 48750"
+  },
+  {
+    "id": "electricity_utility",
+    "title": "MetroGrid Power Distribution",
+    "bill_type": "utility",
+    "subtitle": "Monthly Domestic Electricity Bill",
+    "total_display": "₹11,420",
+    "tags": ["Math Error", "Duplicate Rent", "Excessive Late Fee", "Phantom Surcharge"],
+    "raw_text": "METROGRID POWER DISTRIBUTION LTD.\nMonthly Domestic Electricity Bill\nConsumer No: MG-882014 | Bill Date: 2026-12-18 | Currency: INR\nConnection: Single Phase Domestic | Billing Cycle: Nov 2026\n----------------------------------------------------------------------\nItem | Description | Qty | Unit Price (INR) | Amount (INR)\n----------------------------------------------------------------------\n1 | Energy Consumption Charges (620 kWh) | 620 | 8.50 | 5970\n2 | Fixed Demand Charge | 1 | 480 | 480\n3 | Monthly Meter Maintenance Rent | 1 | 350 | 350\n4 | Monthly Meter Maintenance Rent | 1 | 350 | 350\n5 | Fuel & Power Purchase Adjustment (FPPAS) | 1 | 1220 | 1220\n6 | Electricity Duty & State Cess | 1 | 650 | 650\n7 | Street Light & Municipal Cess | 1 | 200 | 200\n8 | Prior Period Arrears Adjustment | 1 | 300 | 300\n9 | Late Payment Surcharge (Compounded) | 1 | 1450 | 1450\n10 | Digital Convenience & Surcharge | 1 | 450 | 450\n----------------------------------------------------------------------\nSubtotal: 11420\nGST / Tax: 0\nGrand Total: 11420"
+  },
+  {
+    "id": "diagnostic_lab",
+    "title": "PrimeScan Diagnostics",
+    "bill_type": "lab",
+    "subtitle": "Executive Health Panel",
+    "total_display": "₹9,850",
+    "tags": ["Inflated Lab Rates", "Phantom Fee"],
+    "raw_text": "PRIMESCAN DIAGNOSTICS & PATHOLOGY LAB\nExecutive Health Panel Invoice\nInvoice No: PSD-9032 | Date: 2026-12-22 | Currency: INR\nPatient: Priya Nair\n----------------------------------------------------------------------\nItem | Description | Qty | Unit Price (INR) | Amount (INR)\n----------------------------------------------------------------------\n1 | Complete Blood Count (CBC) | 1 | 400 | 400\n2 | Lipid Profile | 1 | 2400 | 2400\n3 | Thyroid Profile (T3, T4, TSH) | 1 | 2600 | 2600\n4 | HbA1c (Glycated Hemoglobin) | 1 | 1850 | 1850\n5 | Liver Function Test (LFT) | 1 | 800 | 800\n6 | Kidney Function Test (KFT) | 1 | 750 | 750\n7 | Fasting Blood Sugar (FBS) | 1 | 250 | 250\n8 | Priority Sample Handling & Report Printing | 1 | 800 | 800\n----------------------------------------------------------------------\nSubtotal: 9850\nGST / Tax: 0 (Diagnostic services exempt)\nGrand Total: 9850"
+  }
+]

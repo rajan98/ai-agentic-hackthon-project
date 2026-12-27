@@ -1,0 +1,28 @@
+# Virtual environments & caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Secrets & local files
+.env
+.env.*
+!.env.example
+
+# Tests & local planning specs
+tests/
+AGENT.md
+SPEC.md
+specs/
+
+# Git & IDE
+.git/
+.github/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
