@@ -247,11 +247,11 @@ def search_public_rate_card(item_name: str, bill_type: str) -> dict[str, Any]:
 
         cleaned = [
             {
-                "title": str(r.get("title", "")),
-                "snippet": str(r.get("body", ""))[:260],
+                "title": str(r.get("title", ""))[:80],
+                "snippet": str(r.get("body", ""))[:120],
                 "url": str(r.get("href", "")),
             }
-            for r in raw_results
+            for r in raw_results[:2]
         ]
         return {
             "status": "ok",

@@ -159,7 +159,8 @@ async def run_audit_stream(
     # Import pipeline lazily so env vars are ready
     from app.agents.pipeline import root_agent
 
-    max_retries = 2
+    # Never restart the entire pipeline from Stage 1 on HTTP 429 — that burns 3x quota!
+    max_retries = 0
     for attempt in range(max_retries + 1):
         session_service = InMemorySessionService()
         user_id = "billhawk_user"

@@ -46,18 +46,17 @@ def lookup_bill_benchmarks_tool(bill_type: str, tool_context: ToolContext) -> di
 
 benchmark_agent = LlmAgent(
     name="benchmark_agent",
-    model=LiteLlm(model=settings.GROQ_PRIMARY_MODEL),
+    model=LiteLlm(model=f"groq/{settings.GROQ_VISION_MODEL}"),
     description="Compares billed unit prices against curated Indian CGHS/NABL/SERC benchmark rates with optional web search fallback.",
     instruction=(
         "You are BillHawk's Benchmark Rate Scout.\n"
         "INSTRUCTIONS:\n"
         "1. Immediately call `lookup_bill_benchmarks_tool` with `bill_type` (one of \"medical\", \"lab\", \"utility\").\n"
-        "2. Only if there are high-value unmatched items that are NOT obvious phantom fees, you may call `search_public_rate_card(item_name, bill_type)` "
-        "at most 1 time.\n"
-        "3. After tool calls finish, return ONLY a compact valid JSON object containing:\n"
-        "   - matched_items: list of matched benchmarks with id, benchmark_min, benchmark_max, unit, source_reference, is_overcharged, overcharge_pct, excess_amount, rule_note\n"
-        "   - unmatched_items: remaining unmatched items\n"
-        "   - web_search_findings: list of any search_public_rate_card results (empty list if not called)\n"
+        "2. Do NOT call `search_public_rate_card` for fees containing 'handling', 'printing', 'administrative', 'convenience', or 'surcharge'. "
+        "Only call it once if a major medical test/procedure is unmatched.\n"
+        "3. Return ONLY a compact JSON object with:\n"
+        "   - matched_items: only id, benchmark_min, benchmark_max, unit, source_reference, is_overcharged, overcharge_pct, excess_amount\n"
+        "   - unmatched_items: id and description only\n"
         "No markdown fences, no extra prose."
     ),
     tools=[lookup_bill_benchmarks_tool, search_public_rate_card],
